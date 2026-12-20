@@ -39,10 +39,14 @@ updates:
           - minor
           - patch
     ignore:
-      # Pinned exactly by the SDK. Updated only by an SDK upgrade.
+      # Pinned to an *exact* version by the SDK (no ~ range in expo/bundledNativeModules.json),
+      # so even a patch bump fails expo-doctor. Updated only by an SDK upgrade.
+      # scripts/dependabot-config.test.mjs checks this list against the installed SDK.
       - dependency-name: react
       - dependency-name: react-dom
       - dependency-name: react-native
+      - dependency-name: react-native-reanimated
+      - dependency-name: react-native-worklets
       # SDK-controlled: allow patches, never minor/major (that's an SDK upgrade).
       - dependency-name: expo
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
