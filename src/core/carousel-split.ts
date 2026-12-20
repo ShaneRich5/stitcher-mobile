@@ -120,3 +120,12 @@ export function planCarouselSplit(input: CarouselSplitInput): CarouselSplitPlan 
   }
   return { tiles, rowCrop, upscale, lowRes: upscale > LOW_RES_UPSCALE };
 }
+
+/**
+ * A generous guess at the bytes an export writes, for the free-space check before it starts.
+ * JPEG at quality ~0.92 runs well under 1 byte per pixel; PNG can approach 3–4.
+ */
+export function estimateExportBytes(plan: Pick<CarouselSplitPlan, 'tiles'>, format: ImageFormat = 'jpeg'): number {
+  const perPixel = format === 'png' ? 4 : 1;
+  return plan.tiles.reduce((sum, t) => sum + t.output.width * t.output.height * perPixel, 0);
+}

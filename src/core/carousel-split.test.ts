@@ -1,4 +1,4 @@
-import { carouselSplitError, MAX_SLIDES, planCarouselSplit, slideFileName, type CarouselSplitInput } from './carousel-split';
+import { carouselSplitError, estimateExportBytes, MAX_SLIDES, planCarouselSplit, slideFileName, type CarouselSplitInput } from './carousel-split';
 import { FORMAT_PRESETS } from './formats';
 
 const portrait = { width: 1080, height: 1350 };
@@ -100,5 +100,13 @@ describe('planCarouselSplit', () => {
     expect(() =>
       planCarouselSplit({ ...base, source: { width: 8, height: 8 }, count: 20, grid: { cols: 4, rows: 4 } }),
     ).toThrow(/too small/);
+  });
+});
+
+describe('estimateExportBytes', () => {
+  it('scales with pixels, and PNG costs more than JPEG', () => {
+    const plan = planCarouselSplit(base);
+    expect(estimateExportBytes(plan, 'jpeg')).toBe(3 * 1080 * 1350);
+    expect(estimateExportBytes(plan, 'png')).toBe(4 * 3 * 1080 * 1350);
   });
 });
