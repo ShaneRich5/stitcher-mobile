@@ -64,7 +64,9 @@ npx expo start          # dev server (needs a development build on the phone: se
 ## Carousel (#7) status
 
 Built on `feat/issue-7-carousel` (draft PR), **not yet run on any phone or simulator**:
-- `src/app/index.tsx`: the Carousel screen (pick, slides 2–10, 7 formats, grid cut off / 3
+- `src/app/index.tsx`: home screen listing the four tools; `pip.tsx`, `gif.tsx`, `collage.tsx`
+  are placeholders that tickets #8, #1 and #2 replace.
+- `src/app/carousel.tsx`: the Carousel screen (pick, slides 2–10, 7 formats, grid cut off / 3
   across / 3 × 3, JPEG or PNG, canvas and swipe preview, save to Photos with progress and cancel).
 - `src/media/`: `storage.ts` (expo-file-system), `import-photo.ts` (picker → copy → header
   check → downscale above 50 MP), `export-carousel.ts` (plan → crop/resize/encode each tile →
