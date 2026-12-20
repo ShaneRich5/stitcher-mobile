@@ -3,7 +3,7 @@
  * Enforce the commit message rules in scripts/commit-rules.mjs.
  *
  *   node scripts/check-commits.mjs origin/main..HEAD     # every commit in a range (CI, or before pushing)
- *   node scripts/check-commits.mjs --title "<PR title>"  # a pull request title (CI)
+ *   node scripts/check-commits.mjs --title "<PR title>" [--author <login>]  # a pull request title (CI)
  *   node scripts/check-commits.mjs --message-file <f>    # one message (the commit-msg git hook)
  *
  * Exit code 1 lists every problem found.
@@ -11,14 +11,15 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-import { cleanMessage, commitProblems, EXAMPLE, titleProblems } from './commit-rules.mjs';
+import { cleanMessage, commitProblems, EXAMPLE, isBot, titleProblems } from './commit-rules.mjs';
 
 const args = process.argv.slice(2);
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 const failures = [];
 
 if (args[0] === '--title') {
-  for (const p of titleProblems(args[1] ?? '')) failures.push(`PR title "${args[1]}": ${p}`);
+  const author = args[2] === '--author' ? args[3] : '';
+  for (const p of titleProblems(args[1] ?? '', { bot: isBot(author) })) failures.push(`PR title "${args[1]}": ${p}`);
 } else if (args[0] === '--message-file') {
   const message = cleanMessage(readFileSync(args[1], 'utf8'));
   let author = '';

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { attributionProblems, cleanMessage, commitProblems, titleProblems } from './commit-rules.mjs';
+import { attributionProblems, cleanMessage, commitProblems, isBot, titleProblems } from './commit-rules.mjs';
 
 test('accepts the documented format', () => {
   for (const t of [
@@ -59,4 +59,27 @@ test('checks a whole commit, allowing fixups only locally', () => {
 test('ignores git comment lines in the hook message file', () => {
   const raw = 'feat(carousel): implement carousel #5\n\n# Please enter the commit message\n# On branch x\n';
   assert.equal(cleanMessage(raw), 'feat(carousel): implement carousel #5');
+});
+
+test('accepts Dependabot commits and PR titles without an issue number', () => {
+  const author = 'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>';
+  assert.equal(isBot(author), true);
+  assert.equal(isBot('dependabot[bot]'), true);
+  for (const message of [
+    'chore(deps): bump expo-image from 58.0.19 to 58.0.20',
+    'chore(deps-dev): bump the dev-tools group with 3 updates',
+    'ci(deps): bump actions/checkout from 4 to 5',
+  ]) {
+    assert.deepEqual(commitProblems({ message, author }), [], message);
+    assert.deepEqual(titleProblems(message, { bot: true }), [], message);
+  }
+  // Upstream release notes in the body may name AI tools; that's not attribution.
+  assert.deepEqual(commitProblems({ message: 'chore(deps): bump openai from 4.1.0 to 4.2.0\n\nAdds ChatGPT models.', author }), []);
+});
+
+test('still wants the type(scope) prefix from Dependabot, and the issue number from people', () => {
+  const author = 'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>';
+  assert.notDeepEqual(commitProblems({ message: 'Bump expo-image from 58.0.19 to 58.0.20', author }), []);
+  assert.notDeepEqual(commitProblems({ message: 'chore(deps): bump expo-image', author: 'Shane Richards <s@example.com>' }), []);
+  assert.equal(isBot('dependabot-impostor <x@example.com>'), false);
 });
