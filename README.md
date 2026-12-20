@@ -1,56 +1,53 @@
-# Welcome to your Expo app 👋
+# Stitcher Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The iPhone (and later Android) version of [Stitcher](https://github.com/ShaneRich5/stitcher):
+seamless carousels, Photo in Photo zoom videos, GIFs and collages, edited entirely on-device.
+Built with Expo SDK 58 and React Native. The goal is feature parity with the website.
 
-## Get started
+**Status:** harness and core logic in place; no feature screens yet. See [docs/HANDOFF.md](docs/HANDOFF.md).
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick start
 
 ```bash
-npm run reset-project
+nvm use            # Node 22
+npm ci             # install exactly what package-lock.json lists
+npm run check      # typecheck + lint + tests (what CI runs)
+npx expo start     # dev server; open it in a development build on your phone
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Running on a phone needs a development build once (and again after native changes). See
+[docs/expo-practices.md](docs/expo-practices.md).
 
-### Other setup steps
+## Commands
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Everything CI runs. Run before every PR |
+| `npm run typecheck` | TypeScript, no output files |
+| `npm run lint` | ESLint via `expo lint` |
+| `npm test` / `npm run test:watch` | Jest: unit tests and media fixtures |
+| `npx expo start` | Dev server (press `i` for the iOS simulator, `j` for the debugger) |
+| `npx expo install <pkg>` | Add a package at the SDK-compatible version. Never `npm install <pkg>` |
+| `npm run doctor` | `expo-doctor`: config and version checks (needs internet) |
+| `npm run fixtures:generate` | Rebuild `fixtures/media` (needs `pip install pillow pillow-heif`) |
+| `node scripts/check-video.mjs <file.mp4> …` | Verify an exported video (needs ffmpeg) |
 
-## Learn more
+## Layout
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/app/          Screens (Expo Router: every file is a route)
+src/components/   UI components
+src/core/         Pure TypeScript: geometry, timelines, file rules. No React Native. Fully unit-tested.
+src/media/        (planned) Native adapters: Photos, files, encoders
+fixtures/media/   Synthetic test images + manifest
+scripts/          Fixture generator, video checker
+docs/             How we work: start with HANDOFF.md
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Docs
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Handoff](docs/HANDOFF.md): current status, gaps and the next milestone
+- [Expo practices](docs/expo-practices.md): versions, dev builds, when to rebuild, EAS, App Store
+- [React Native for web devs](docs/react-native-for-web-devs.md): what's different from the web app
+- [File handling](docs/file-handling.md): photo library vs app files vs exports
+- [Testing](docs/testing/README.md) and the [iPhone smoke checklist](docs/testing/iphone-smoke-checklist.md)

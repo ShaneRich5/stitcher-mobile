@@ -1,0 +1,42 @@
+# Fast checks on every push and pull request. These never need a phone, a simulator or an
+# Expo account. Real-device results are recorded separately (docs/testing/iphone-smoke-checklist.md).
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # `npm ci` installs exactly what package-lock.json says, and fails if it's out of date.
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests and media fixtures
+        run: npm test -- --ci
+
+      # Checks SDK/package compatibility against Expo's servers. Informational until it has
+      # run green once in CI; then remove continue-on-error.
+      - name: Expo doctor
+        run: npx expo-doctor
+        continue-on-error: true

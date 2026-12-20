@@ -1,0 +1,96 @@
+# Handoff
+
+Keep this file current at the end of every working session (yours or an agent's). Newest
+status first; trim what's no longer true.
+
+## Where things are
+
+| | |
+| --- | --- |
+| Repo | `ShaneRich5/stitcher-mobile` |
+| Branch | `harness/issue-3-expo-practices` (draft PR for issue #3) |
+| Web app (parity reference) | `ShaneRich5/stitcher`, `main` |
+| Carousel visual references | branch `design/mobile-visual-references`, folder `design/mobile-references` (concepts only, not implemented behavior) |
+| EAS project | **Not linked yet.** Run `npx eas-cli@latest init` (adds `extra.eas.projectId` to `app.json`) |
+| Builds | **None yet.** No development, preview or production build has been made |
+| Bundle id | `com.devcorestudios.stitcher` |
+
+## Run it
+
+```bash
+nvm use                 # Node 22 (.nvmrc)
+npm ci                  # exact versions from package-lock.json
+npm run check           # typecheck + lint + 136 unit and fixture tests, ~15 s
+npx expo start          # dev server (needs a development build on the phone: see expo-practices.md)
+```
+
+## Done (issue #3, session 1, 2026-12-20)
+
+- Fast checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run check`, and a GitHub
+  Actions workflow running them with `npm ci`. `expo-doctor` runs in CI but doesn't block yet.
+- Typecheck now passes on a fresh checkout (`types/expo.d.ts`; it used to need `expo start` first).
+- `src/core/` (pure TypeScript, ESLint keeps React Native out):
+  - `pip.ts`: Photo in Photo timeline, windows and camera, **ported from the web with its
+    tests** (parity), plus `pipFrameTimes` for export.
+  - `carousel-split.ts`: one photo split across 1–20 slides and 1–4 × 1–4 grids: integer
+    source crops that share edges, output sizes, web-identical file names, low-res warning.
+  - `geometry.ts`: EXIF orientation, cover crop, edge splitting.
+  - `image-header.ts`: type, size, orientation and truncation from file bytes; the import
+    policy (accept / downscale above 50 MP / reject).
+  - `files.ts`: the four media kinds, path generation, export job lifecycle, cleanup and retry.
+- Media fixtures (7 synthetic files, 113 KB total) with a manifest, a generator script and a
+  test that checks each file with the app's own header reader.
+- `scripts/check-video.mjs`: verifies an exported MP4 (size, fps, frame count, duration,
+  rotation) with ffprobe.
+- `expo-dev-client` installed; `eas.json` with development, development-simulator, preview and
+  production profiles; app name "Stitcher"; bundle id set.
+- Docs: [expo-practices.md](./expo-practices.md), [react-native-for-web-devs.md](./react-native-for-web-devs.md),
+  [file-handling.md](./file-handling.md), [testing/](./testing/README.md) and the
+  [iPhone smoke checklist](./testing/iphone-smoke-checklist.md).
+
+## What works where
+
+| Export path | Logic (`src/core`) | Native implementation | Verified on iPhone |
+| --- | --- | --- | --- |
+| Import (picker → app copy) | Header checks + policy ✅ | ❌ | ❌ |
+| Carousel → JPEG/PNG slides | Split plan ✅ | ❌ (expo-image-manipulator) | ❌ |
+| Photo in Photo → MP4 | Timeline, camera, frame times ✅ (web parity) | ❌ (renderer + AVFoundation encoder) | ❌ |
+| Save to Photos / share sheet | Job lifecycle + cleanup ✅ | ❌ | ❌ |
+| GIF Maker (#1), Collage Maker (#2) | ❌ | ❌ | ❌ |
+
+## Known gaps
+
+- `expo-doctor`'s two online checks couldn't run in the session's sandbox (no access to Expo's
+  servers). Offline checks passed. Confirm with `npx expo-doctor` locally or in CI.
+- No EAS build has been made, so nothing has run on a phone or simulator yet.
+- The template screens (`src/app/index.tsx`, `explore.tsx`) are still Expo's starter.
+- HEIC rotation (`irot`) isn't read by `image-header.ts`; iPhone HEICs store pixels upright,
+  so this only matters for unusual files. Covered by smoke step I2/I3 on device.
+- The broken-file fixtures can't go through Photos; they need the dev fixture loader (below).
+
+## Acceptance criteria per feature
+
+**Carousel (first).** From Photos, pick one photo; choose format (7 presets), slide count
+(1–20) and optional grid; preview shows the split; export JPEG (or PNG) files sized exactly per
+the plan; save to Photos and share. Smoke steps I1–I7, C1–C9, F1–F5, D1–D3 pass.
+
+**Photo in Photo (second).** Pick 2+ photos; set direction, pace, windows; preview matches the
+web for the same inputs; export MP4 at the doc's size and fps with `pipFrameTimes(doc).length`
+frames. Smoke steps V1–V5 and F1–F5 pass.
+
+## Next runnable milestone
+
+**"Carousel export on a real iPhone"**, in this order:
+
+1. `npx eas-cli init`, register your iPhone, make a `development` build, run it (proves the toolchain).
+2. Add `expo-image-picker`, `expo-media-library`, `expo-file-system`, `expo-image-manipulator`,
+   `expo-sharing` with `npx expo install`, plus their permission text in `app.json`. **Needs a new dev build.**
+3. `src/media/`: the file adapter that follows `files.ts`, and import using `importDecision`.
+4. A development-only "Load fixture" menu that copies `fixtures/media/*` from the app bundle,
+   so I8 and the broken files can be tested.
+5. Carousel screen: pick → preview split → export via `planCarouselSplit` → save/share.
+6. `preview` build → run the smoke checklist → paste the log in the PR.
+
+## Session log
+
+- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR opened. No builds.
