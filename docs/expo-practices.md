@@ -49,6 +49,26 @@ npm run check
 
 Then rebuild every native build (development and preview) and run the iPhone smoke checklist.
 
+### Dependabot
+
+`.github/dependabot.yml` opens update PRs every Monday morning (npm and GitHub Actions),
+titled `chore(deps): …`, `chore(deps-dev): …` or `ci(deps): …`. It's set up around the rule
+above:
+
+| PR | What to do |
+| --- | --- |
+| **expo-sdk** group (patch releases of `expo`, `expo-*`, `react-native-*`, `jest-expo`…) | Merge if CI is green: `expo-doctor` has checked them against SDK 58. If any of them is native, the next dev build picks it up; JS-only behavior changes show up after a reload |
+| **dev-tools** group (Jest, ESLint, types, minor and patch) | Merge if CI is green. Nothing ships to the phone |
+| A single other package | Read its changelog, then merge if CI is green. If it has native code, the PR **needs a new dev build** before you rely on it |
+| **github-actions** group | Merge if CI is green |
+| A security update (if alerts are on) | Same as above, but sooner |
+
+Dependabot never proposes `react`, `react-dom` or `react-native`, or a minor/major bump of an
+SDK-controlled package: those only move in an SDK upgrade. If one shows up anyway (for example
+a transitive security fix), close it and run `npx expo install --fix` instead.
+
+Dependabot can't link an issue, so the commit check lets its PRs through without `#<issue>`.
+
 ## Expo Go vs. a development build
 
 | | Expo Go | Development build (what we use) |

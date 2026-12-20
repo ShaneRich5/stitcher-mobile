@@ -67,8 +67,13 @@ Read `docs/HANDOFF.md` first: it says what's done, what's next and what's unveri
   (Shane Richards <shane.richards121@gmail.com>): no AI tool names in messages, authors or
   co-author trailers. Before committing in a fresh clone, set `git config user.name` and
   `user.email` to the owner's.
+- Dependabot PRs (`chore(deps): …`) are the only commits allowed without `#<issue>`. Never
+  merge one that bumps `react`, `react-native` or an SDK package's minor/major: close it and use
+  `npx expo install --fix` (see `docs/expo-practices.md#dependabot`).
 - Both rules are enforced by `.githooks/commit-msg` (installed by `npm install`) and by CI on
   every PR (`scripts/check-commits.mjs`). Check a branch before pushing with `npm run check:commits`.
+- **Security:** a weekly scan reports on the "Weekly security report" issue (`docs/security.md`).
+  Never answer a finding with `npm audit fix --force`; SDK packages move with `npx expo install --fix`.
 - **Pull requests:** one ticket per branch and PR. Open the PR as a **draft** while work is in
   progress. When the ticket's "Done when" is met, CI is green and `docs/HANDOFF.md` is updated,
   mark it **ready for review**. If something in the ticket can't be done yet (for example it

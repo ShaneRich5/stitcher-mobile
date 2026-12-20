@@ -9,7 +9,7 @@ status first; trim what's no longer true.
 | --- | --- |
 | Repo | `ShaneRich5/stitcher-mobile` |
 | Branch | `harness/issue-3-expo-practices` ([PR #4](https://github.com/ShaneRich5/stitcher-mobile/pull/4), closes #3); CI green |
-| Open tickets | #7 Carousel, #8 Photo in Photo, #9 commit and PR conventions, #5 Dependabot, #1 GIF Maker, #2 Collage Maker |
+| Open tickets | #7 Carousel, #8 Photo in Photo, #9 commit and PR conventions, #5 Dependabot, #12 weekly security scan, #1 GIF Maker, #2 Collage Maker |
 | Web app (parity reference) | `ShaneRich5/stitcher`, `main` |
 | Carousel visual references | branch `design/mobile-visual-references`, folder `design/mobile-references` (concepts only, not implemented behavior) |
 | EAS project | **Not linked yet.** Run `npx eas-cli@latest init` (adds `extra.eas.projectId` to `app.json`) |
@@ -21,7 +21,7 @@ status first; trim what's no longer true.
 ```bash
 nvm use                 # Node 22 (.nvmrc)
 npm ci                  # exact versions from package-lock.json
-npm run check           # typecheck + lint + 136 unit/fixture tests + 7 script tests, ~15 s
+npm run check           # typecheck + lint + 136 unit/fixture tests + 9 script tests, ~15 s
 npx expo start          # dev server (needs a development build on the phone: see expo-practices.md)
 ```
 
@@ -43,6 +43,11 @@ npx expo start          # dev server (needs a development build on the phone: se
   test that checks each file with the app's own header reader.
 - Commit message rules (#9, separate PR): `type(scope): summary #<issue>`, no AI attribution,
   enforced by a `commit-msg` git hook (installed on `npm install`) and a CI step that also checks the PR title.
+- Dependabot (#5, PR stacked on #9's): weekly npm and GitHub Actions updates that stay
+  inside Expo SDK 58. What to merge: [expo-practices.md](./expo-practices.md#dependabot).
+- Weekly security scan (#12, PR stacked on Dependabot's): npm audit, package signatures,
+  gitleaks, Semgrep and Expo health every Monday, reported on the "Weekly security report"
+  issue. How to read it: [security.md](./security.md).
 - `scripts/check-video.mjs`: verifies an exported MP4 (size, fps, frame count, duration,
   rotation) with ffprobe.
 - `expo-dev-client` installed; `eas.json` with development, development-simulator, preview and
