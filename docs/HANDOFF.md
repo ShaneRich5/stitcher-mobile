@@ -8,7 +8,7 @@ status first; trim what's no longer true.
 | | |
 | --- | --- |
 | Repo | `ShaneRich5/stitcher-mobile` |
-| Branch | `harness/issue-3-expo-practices` (draft PR for issue #3) |
+| Branch | `harness/issue-3-expo-practices` ([draft PR #4](https://github.com/ShaneRich5/stitcher-mobile/pull/4) for issue #3); CI green |
 | Web app (parity reference) | `ShaneRich5/stitcher`, `main` |
 | Carousel visual references | branch `design/mobile-visual-references`, folder `design/mobile-references` (concepts only, not implemented behavior) |
 | EAS project | **Not linked yet.** Run `npx eas-cli@latest init` (adds `extra.eas.projectId` to `app.json`) |
@@ -27,7 +27,7 @@ npx expo start          # dev server (needs a development build on the phone: se
 ## Done (issue #3, session 1, 2026-12-20)
 
 - Fast checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run check`, and a GitHub
-  Actions workflow running them with `npm ci`. `expo-doctor` runs in CI but doesn't block yet.
+  Actions workflow running them plus `expo-doctor` with `npm ci`. First CI run: all green, expo-doctor 20/20.
 - Typecheck now passes on a fresh checkout (`types/expo.d.ts`; it used to need `expo start` first).
 - `src/core/` (pure TypeScript, ESLint keeps React Native out):
   - `pip.ts`: Photo in Photo timeline, windows and camera, **ported from the web with its
@@ -60,8 +60,6 @@ npx expo start          # dev server (needs a development build on the phone: se
 
 ## Known gaps
 
-- `expo-doctor`'s two online checks couldn't run in the session's sandbox (no access to Expo's
-  servers). Offline checks passed. Confirm with `npx expo-doctor` locally or in CI.
 - No EAS build has been made, so nothing has run on a phone or simulator yet.
 - The template screens (`src/app/index.tsx`, `explore.tsx`) are still Expo's starter.
 - HEIC rotation (`irot`) isn't read by `image-header.ts`; iPhone HEICs store pixels upright,
@@ -93,4 +91,4 @@ frames. Smoke steps V1–V5 and F1–F5 pass.
 
 ## Session log
 
-- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR opened. No builds.
+- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR #4; CI green. No builds.

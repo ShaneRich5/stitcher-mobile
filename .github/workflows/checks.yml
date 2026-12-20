@@ -35,8 +35,6 @@ jobs:
       - name: Unit tests and media fixtures
         run: npm test -- --ci
 
-      # Checks SDK/package compatibility against Expo's servers. Informational until it has
-      # run green once in CI; then remove continue-on-error.
+      # Checks app.json and SDK/package compatibility against Expo's servers.
       - name: Expo doctor
         run: npx expo-doctor
-        continue-on-error: true
