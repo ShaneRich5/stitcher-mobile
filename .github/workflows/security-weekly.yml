@@ -21,7 +21,6 @@ on:
 permissions:
   contents: read
   issues: write # the weekly comment on the tracking issue
-  pull-requests: read # gitleaks reads the PR's commits
 
 concurrency:
   group: security-weekly-${{ github.ref }}
@@ -61,17 +60,23 @@ jobs:
           echo $? > reports/signatures.exit
           cat reports/signatures.txt
 
+      # gitleaks over the whole git history, every run. A pinned release, checked against its
+      # published checksums before it runs.
       - name: Leaked secrets (gitleaks)
-        id: gitleaks
-        continue-on-error: true
-        uses: gitleaks/gitleaks-action@v3
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: false
-
-      - name: Record gitleaks result
-        if: always()
-        run: echo "${{ steps.gitleaks.outcome }}" > reports/gitleaks.outcome
+          GITLEAKS_VERSION: 8.24.3
+        run: |
+          set +e
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "/tmp/$tarball" "$base/$tarball" &&
+            curl -sSfL -o /tmp/checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" &&
+            (cd /tmp && grep " $tarball\$" checksums.txt | sha256sum -c -) &&
+            tar -xzf "/tmp/$tarball" -C /tmp gitleaks
+          if [ ! -x /tmp/gitleaks ]; then echo "gitleaks download or checksum failed"; exit 0; fi
+          /tmp/gitleaks detect --source . --redact --no-banner --exit-code 2 \
+            --report-format json --report-path reports/gitleaks.json
+          echo $? > reports/gitleaks.exit
 
       # Semgrep's open-source rules. (CodeQL code scanning needs a paid plan for private repos.)
       - name: Code issues (Semgrep)
@@ -101,6 +106,7 @@ jobs:
         run: |
           node scripts/security-report.mjs reports > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          cat report.md
 
       - name: Post to the tracking issue
         if: always() && github.event_name != 'pull_request' && steps.report.outcome == 'success'

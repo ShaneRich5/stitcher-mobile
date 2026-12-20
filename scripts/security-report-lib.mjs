@@ -93,7 +93,12 @@ export function buildReport(input) {
   add('Package signatures (`npm audit signatures`)', sig === true ? 'clean' : sig === false ? 'action' : 'watch', sig === true ? 'all verified' : sig === false ? 'verification failed' : "didn't run");
 
   const leaks = input.gitleaks;
-  add('Leaked secrets (gitleaks, full history)', leaks === 'success' ? 'clean' : leaks === 'failure' ? 'action' : 'watch', leaks === 'success' ? 'none found' : leaks === 'failure' ? 'leaks found (or the scan errored): see the run' : "didn't run");
+  const leakCount = Array.isArray(input.gitleaksFindings) ? input.gitleaksFindings.length : null;
+  add(
+    'Leaked secrets (gitleaks, full history)',
+    leaks === 'success' ? 'clean' : leaks === 'failure' ? 'action' : 'watch',
+    leaks === 'success' ? 'none found' : leaks === 'failure' ? `${leakCount ?? 'some'} found: see the run (values are redacted)` : "didn't run",
+  );
 
   add(
     'Code issues (Semgrep)',
@@ -115,7 +120,7 @@ export function buildReport(input) {
     !installed || !latest ? "didn't run" : behind > 0 ? `on SDK ${major(installed)}, SDK ${major(latest)} is out (${behind} behind)` : `on the latest SDK (${major(installed)})`,
   );
 
-  add('Outdated packages (info only)', 'clean', outdated ? `${outdated.length} with newer versions (most move with the SDK)` : "didn't run");
+  add('Outdated packages (info only)', outdated ? 'clean' : 'watch', outdated ? `${outdated.length} with newer versions (most move with the SDK)` : "didn't run");
 
   const status = worst(...rows.map((r) => r.level));
   const label = { action: 'action needed', watch: 'watch', clean: 'clean' }[status];

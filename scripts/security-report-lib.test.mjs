@@ -43,7 +43,7 @@ test('high or critical anywhere, a leaked secret, a bad signature or a high code
   const cases = [
     { prodAudit: audit({ high: 1 }) },
     { allAudit: audit({ critical: 1 }) },
-    { gitleaks: 'failure' },
+    { gitleaks: 'failure', gitleaksFindings: [{ RuleID: 'generic-api-key' }] },
     { signatures: { ok: false } },
     { semgrep: { results: [{ check_id: 'x', path: 'src/a.ts', start: { line: 3 }, extra: { severity: 'ERROR' } }] } },
   ];
@@ -55,7 +55,7 @@ test('high or critical anywhere, a leaked secret, a bad signature or a high code
 });
 
 test('a scanner that didn’t run is never reported as clean', () => {
-  for (const patch of [{ prodAudit: null }, { prodAudit: { error: { code: 'ENOAUDIT' } } }, { gitleaks: 'skipped' }, { semgrep: null }, { sdk: {} }]) {
+  for (const patch of [{ prodAudit: null }, { prodAudit: { error: { code: 'ENOAUDIT' } } }, { gitleaks: null }, { semgrep: null }, { sdk: {} }, { outdated: null }]) {
     const r = buildReport({ ...clean(), ...patch });
     assert.equal(r.status, 'watch', JSON.stringify(patch));
     assert.match(r.markdown, /didn't run/);
@@ -91,4 +91,9 @@ test('reads both Semgrep severity styles', () => {
     ],
   });
   assert.deepEqual(s.counts, { high: 1, medium: 1, low: 1 });
+});
+
+test('counts leaked secrets without showing them', () => {
+  const r = buildReport({ ...clean(), gitleaks: 'failure', gitleaksFindings: [{ RuleID: 'a', Secret: 'REDACTED' }, { RuleID: 'b', Secret: 'REDACTED' }] });
+  assert.match(r.markdown, /2 found: see the run \(values are redacted\)/);
 });

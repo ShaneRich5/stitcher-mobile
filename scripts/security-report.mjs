@@ -38,7 +38,9 @@ const report = buildReport({
   prodAudit: json('npm-audit-prod.json'),
   allAudit: json('npm-audit-all.json'),
   signatures: ok('signatures.exit'),
-  gitleaks: read('gitleaks.outcome'),
+  // gitleaks runs with --exit-code 2: 0 = clean, 2 = leaks found, anything else = it errored.
+  gitleaks: { 0: 'success', 2: 'failure' }[read('gitleaks.exit') ?? ''] ?? null,
+  gitleaksFindings: json('gitleaks.json'),
   semgrep: json('semgrep.json'),
   expoDoctor: ok('expo-doctor.exit'),
   expoCheck: ok('expo-check.exit'),

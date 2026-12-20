@@ -42,6 +42,12 @@ patches.
   Settings → Code security, and GitHub will email about new advisories between weekly scans.
 - **The app binary** (what's on the phone) isn't scanned. Expo builds it from these same packages.
 
+## Maintenance
+
+- gitleaks is a pinned release (`GITLEAKS_VERSION` in the workflow), checked against its
+  published checksums. Dependabot doesn't update it: bump the version a few times a year.
+- Semgrep's rules are fetched fresh from its registry each run, so they stay current by themselves.
+
 ## Cost
 
 One run takes a few minutes of GitHub Actions time on private-repo minutes: roughly 15–25
