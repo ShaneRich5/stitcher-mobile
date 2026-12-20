@@ -66,4 +66,5 @@ docs/             How we work: start with HANDOFF.md
 - [Expo practices](docs/expo-practices.md): versions, dev builds, when to rebuild, EAS, App Store
 - [React Native for web devs](docs/react-native-for-web-devs.md): what's different from the web app
 - [File handling](docs/file-handling.md): photo library vs app files vs exports
+- [Security](docs/security.md): the weekly scan and how to read its report
 - [Testing](docs/testing/README.md) and the [iPhone smoke checklist](docs/testing/iphone-smoke-checklist.md)

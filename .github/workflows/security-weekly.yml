@@ -1,0 +1,124 @@
+# Weekly security scan: a pulse on anything that could compromise the app, even in weeks with
+# no feature work. Posts a summary to the "Weekly security report" issue every week, and fails
+# (so GitHub emails you) when something needs fixing. How to read it: docs/security.md.
+#
+# Scheduled runs only happen from the default branch (main). Run it any time from
+# Actions → "security weekly" → Run workflow.
+name: security weekly
+
+on:
+  schedule:
+    # Mondays 12:00 UTC = 7am New York in winter (8am in summer), an hour after Dependabot.
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+  # Runs the scans (without posting to the issue) when the scan itself changes in a PR.
+  pull_request:
+    paths:
+      - .github/workflows/security-weekly.yml
+      - scripts/security-report*.mjs
+      - scripts/post-security-report.mjs
+
+permissions:
+  contents: read
+  issues: write # the weekly comment on the tracking issue
+  pull-requests: read # gitleaks reads the PR's commits
+
+concurrency:
+  group: security-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, for the secrets scan
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # --ignore-scripts: a security scan shouldn't run packages' install scripts.
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          mkdir -p reports
+
+      # Every scan step records its result in reports/ and never stops the job by itself;
+      # the report step decides the outcome.
+      - name: Vulnerabilities (npm audit)
+        run: |
+          npm audit --omit=dev --json > reports/npm-audit-prod.json || true
+          npm audit --json > reports/npm-audit-all.json || true
+
+      - name: Package signatures (npm audit signatures)
+        run: |
+          set +e
+          npm audit signatures > reports/signatures.txt 2>&1
+          echo $? > reports/signatures.exit
+          cat reports/signatures.txt
+
+      - name: Leaked secrets (gitleaks)
+        id: gitleaks
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+      - name: Record gitleaks result
+        if: always()
+        run: echo "${{ steps.gitleaks.outcome }}" > reports/gitleaks.outcome
+
+      # Semgrep's open-source rules. (CodeQL code scanning needs a paid plan for private repos.)
+      - name: Code issues (Semgrep)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep \
+            semgrep scan --metrics off --quiet \
+              --config p/javascript --config p/typescript --config p/react \
+              --exclude node_modules --exclude fixtures --exclude reports \
+              --json --output reports/semgrep.json || true
+
+      - name: Expo health
+        run: |
+          set +e
+          npx expo-doctor > reports/expo-doctor.txt 2>&1
+          echo $? > reports/expo-doctor.exit
+          npx expo install --check > reports/expo-check.txt 2>&1
+          echo $? > reports/expo-check.exit
+          installed=$(node -p "require('expo/package.json').version")
+          latest=$(npm view expo version 2>/dev/null)
+          echo "{\"installed\":\"$installed\",\"latest\":\"$latest\"}" > reports/sdk.json
+          npm outdated --json > reports/outdated.json
+          cat reports/expo-doctor.txt reports/expo-check.txt reports/sdk.json
+
+      - name: Build report
+        id: report
+        if: always()
+        run: |
+          node scripts/security-report.mjs reports > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post to the tracking issue
+        if: always() && github.event_name != 'pull_request' && steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ steps.report.outputs.title }}
+        run: node scripts/post-security-report.mjs report.md "$TITLE"
+
+      - name: Keep the raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: reports/
+          retention-days: 90
+
+      - name: Fail when something needs action
+        if: always() && steps.report.outputs.status == 'action'
+        run: |
+          echo "::error::The weekly security scan found something to fix. See the report above."
+          exit 1
