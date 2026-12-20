@@ -1,0 +1,58 @@
+# Fast checks on every push and pull request. These never need a phone, a simulator or an
+# Expo account. Real-device results are recorded separately (docs/testing/iphone-smoke-checklist.md).
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: re-check when the PR title changes
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, so the PR's commits can be checked
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Commit titles must be `type(scope): summary #<issue>` and credit no AI tools
+      # (scripts/commit-rules.mjs). The PR title is checked too: it becomes the squash commit.
+      - name: Commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/check-commits.mjs "$BASE_SHA..$HEAD_SHA"
+          node scripts/check-commits.mjs --title "$PR_TITLE"
+
+      # `npm ci` installs exactly what package-lock.json says, and fails if it's out of date.
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests and media fixtures
+        run: npm test -- --ci
+
+      - name: Script tests
+        run: npm run test:scripts
+
+      # Checks app.json and SDK/package compatibility against Expo's servers.
+      - name: Expo doctor
+        run: npx expo-doctor

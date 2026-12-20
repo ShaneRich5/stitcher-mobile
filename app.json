@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "stitcher-mobile",
+    "name": "Stitcher",
     "slug": "stitcher-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,12 @@
     "scheme": "stitchermobile",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.devcorestudios.stitcher",
+      "supportsTablet": false,
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.devcorestudios.stitcher",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
