@@ -20,7 +20,7 @@ status first; trim what's no longer true.
 ```bash
 nvm use                 # Node 22 (.nvmrc)
 npm ci                  # exact versions from package-lock.json
-npm run check           # typecheck + lint + 136 unit and fixture tests, ~15 s
+npm run check           # typecheck + lint + 136 unit/fixture tests + 7 script tests, ~15 s
 npx expo start          # dev server (needs a development build on the phone: see expo-practices.md)
 ```
 
@@ -40,6 +40,8 @@ npx expo start          # dev server (needs a development build on the phone: se
   - `files.ts`: the four media kinds, path generation, export job lifecycle, cleanup and retry.
 - Media fixtures (7 synthetic files, 113 KB total) with a manifest, a generator script and a
   test that checks each file with the app's own header reader.
+- Commit message rules (`type(scope): summary #<issue>`, no AI attribution) enforced by a
+  `commit-msg` git hook (installed on `npm install`) and a CI step that also checks the PR title.
 - `scripts/check-video.mjs`: verifies an exported MP4 (size, fps, frame count, duration,
   rotation) with ffprobe.
 - `expo-dev-client` installed; `eas.json` with development, development-simulator, preview and
@@ -91,4 +93,4 @@ frames. Smoke steps V1–V5 and F1–F5 pass.
 
 ## Session log
 
-- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR #4; CI green. No builds.
+- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR #4; CI green. No builds. Commits rewritten to the new message format and authored by the owner.
