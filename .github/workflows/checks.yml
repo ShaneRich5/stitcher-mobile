@@ -28,15 +28,17 @@ jobs:
 
       # Commit titles must be `type(scope): summary #<issue>` and credit no AI tools
       # (scripts/commit-rules.mjs). The PR title is checked too: it becomes the squash commit.
+      # Dependabot PRs ("chore(deps): bump …") are allowed without an issue number.
       - name: Commit messages
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/check-commits.mjs "$BASE_SHA..$HEAD_SHA"
-          node scripts/check-commits.mjs --title "$PR_TITLE"
+          node scripts/check-commits.mjs --title "$PR_TITLE" --author "$PR_AUTHOR"
 
       # `npm ci` installs exactly what package-lock.json says, and fails if it's out of date.
       - run: npm ci
