@@ -34,15 +34,15 @@ collision with half-written files) and the old folder to delete.
 the share sheet is open, and it never returns Photos assets: saving to Photos makes the
 library's own copy, which outlives our temp files.
 
-## Native modules to use (confirm against the SDK 58 docs when implementing)
+## Native modules (SDK 58)
 
 | Step | Module |
 | --- | --- |
 | Pick photos | `expo-image-picker` (system picker; limited-library friendly) |
 | Read asset info, save to Photos | `expo-media-library` |
-| Copy, write, delete, free space | `expo-file-system` (new object API: `File`, `Directory`, `Paths`) |
+| Copy, write, delete, free space | `expo-file-system` (new object API: `File`, `Directory`, `Paths`); wrapped by `src/media/storage.ts` |
 | Crop/resize/encode JPEG and PNG | `expo-image-manipulator` |
-| Share sheet | `expo-sharing` |
+| Share sheet | `expo-sharing` (one file per call, so not used for multi-slide carousels yet) |
 | Encode MP4 | Not in Expo's set. Needs a native module (AVFoundation `AVAssetWriter`) via the Expo Modules API |
 
 Each of these is native: adding them needs a new development build, and photo-library access

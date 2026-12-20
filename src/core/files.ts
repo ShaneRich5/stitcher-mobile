@@ -102,6 +102,23 @@ export function pipFileName(): string {
   return 'photo-in-photo.mp4';
 }
 
+// ---------- free space ----------
+
+/** Always leave this much free, so the phone itself never runs out because of us. */
+export const RESERVE_BYTES = 200 * 1024 * 1024;
+
+/**
+ * Why there isn't room to write `neededBytes` (twice that, to cover temp copies), or null when
+ * there is. `availableBytes` comes from expo-file-system's `Paths.availableDiskSpace`.
+ */
+export function spaceProblem(availableBytes: number, neededBytes: number): string | null {
+  if (!Number.isFinite(availableBytes)) return null; // unknown: don't block, the write will tell us
+  const needed = neededBytes * 2 + RESERVE_BYTES;
+  if (availableBytes >= needed) return null;
+  const mb = (n: number) => Math.ceil(n / (1024 * 1024));
+  return `Not enough free space: this export needs about ${mb(needed)} MB and the iPhone has ${mb(availableBytes)} MB free. Free up some space and try again`;
+}
+
 // ---------- export job lifecycle ----------
 
 export type ExportStatus = 'running' | 'saving' | 'done' | 'failed' | 'cancelled';

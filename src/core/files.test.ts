@@ -10,6 +10,7 @@ import {
   outputPath,
   retryExport,
   safeName,
+  spaceProblem,
   startExport,
   type ExportEvent,
   type ExportJob,
@@ -128,5 +129,20 @@ describe('export lifecycle', () => {
     expect(next.files).toEqual([]);
     expect(() => retryExport(CACHE, failed, 'job-1')).toThrow(/new job id/);
     expect(() => retryExport(CACHE, job(), 'job-3')).toThrow(/running/);
+  });
+});
+
+describe('free space', () => {
+  const MB = 1024 * 1024;
+  it('allows an export with room to spare', () => {
+    expect(spaceProblem(5000 * MB, 10 * MB)).toBeNull();
+  });
+  it('explains, in MB, when the phone is too full', () => {
+    expect(spaceProblem(150 * MB, 10 * MB)).toBe(
+      'Not enough free space: this export needs about 220 MB and the iPhone has 150 MB free. Free up some space and try again',
+    );
+  });
+  it("doesn't block when free space is unknown", () => {
+    expect(spaceProblem(NaN, 10 * MB)).toBeNull();
   });
 });

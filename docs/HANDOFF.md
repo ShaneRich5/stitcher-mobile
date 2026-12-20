@@ -60,16 +60,32 @@ npx expo start          # dev server (needs a development build on the phone: se
 
 | Export path | Logic (`src/core`) | Native implementation | Verified on iPhone |
 | --- | --- | --- | --- |
-| Import (picker → app copy) | Header checks + policy ✅ | ❌ | ❌ |
-| Carousel → JPEG/PNG slides | Split plan ✅ | ❌ (expo-image-manipulator) | ❌ |
+| Import (picker → app copy) | Header checks + policy ✅ | ✅ `src/media/import-photo.ts` (#7) | ❌ |
+| Carousel → JPEG/PNG slides | Split plan + space check ✅ | ✅ `src/media/export-carousel.ts` + screen (#7) | ❌ |
 | Photo in Photo → MP4 | Timeline, camera, frame times ✅ (web parity) | ❌ (renderer + AVFoundation encoder) | ❌ |
-| Save to Photos / share sheet | Job lifecycle + cleanup ✅ | ❌ | ❌ |
+| Save to Photos / share sheet | Job lifecycle + cleanup ✅ | Save ✅ (#7); share sheet ❌ | ❌ |
 | GIF Maker (#1), Collage Maker (#2) | ❌ | ❌ | ❌ |
+
+## Carousel (#7) status
+
+Built on `feat/issue-7-carousel` (draft PR), **not yet run on any phone or simulator**:
+- `src/app/index.tsx`: the Carousel screen (pick, slides 2–10, 7 formats, grid cut off / 3
+  across / 3 × 3, JPEG or PNG, canvas and swipe preview, save to Photos with progress and cancel).
+- `src/media/`: `storage.ts` (expo-file-system), `import-photo.ts` (picker → copy → header
+  check → downscale above 50 MP), `export-carousel.ts` (plan → crop/resize/encode each tile →
+  save all to Photos in order → clean up; free-space check first; nothing saved on cancel).
+- Development-only "Load fixture" menu (`src/components/dev-fixtures.tsx`), including the two
+  broken files.
+- **Needs a new dev build**: adds expo-image-picker, expo-media-library, expo-image-manipulator,
+  expo-file-system, expo-asset and photo permission text in `app.json`.
+
+Not done yet (in the PR description too): share sheet (expo-sharing takes one file at a time),
+choosing which part of a too-wide photo shows (focus is centered), filling transparent PNG
+areas with a background for JPEG export (smoke C8), Photo in Photo screen (#8).
 
 ## Known gaps
 
 - No EAS build has been made, so nothing has run on a phone or simulator yet.
-- The template screens (`src/app/index.tsx`, `explore.tsx`) are still Expo's starter.
 - HEIC rotation (`irot`) isn't read by `image-header.ts`; iPhone HEICs store pixels upright,
   so this only matters for unusual files. Covered by smoke step I2/I3 on device.
 - The broken-file fixtures can't go through Photos; they need the dev fixture loader (below).
@@ -103,5 +119,7 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 - 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
   the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
+- 2026-12-20: #7 Carousel started: screen, import and export built, bundles for iOS; needs a dev build
+  and the smoke checklist on a physical iPhone.
 - 2026-12-20: #9 commit and PR conventions: commit-msg hook and CI check. Existing commits rewritten
   to the message format and authored by the owner.
