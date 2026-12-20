@@ -8,7 +8,8 @@ status first; trim what's no longer true.
 | | |
 | --- | --- |
 | Repo | `ShaneRich5/stitcher-mobile` |
-| Branch | `harness/issue-3-expo-practices` ([draft PR #4](https://github.com/ShaneRich5/stitcher-mobile/pull/4) for issue #3); CI green |
+| Branch | `harness/issue-3-expo-practices` ([PR #4](https://github.com/ShaneRich5/stitcher-mobile/pull/4), closes #3); CI green |
+| Open tickets | #7 Carousel, #8 Photo in Photo, #9 commit and PR conventions, #5 Dependabot, #1 GIF Maker, #2 Collage Maker |
 | Web app (parity reference) | `ShaneRich5/stitcher`, `main` |
 | Carousel visual references | branch `design/mobile-visual-references`, folder `design/mobile-references` (concepts only, not implemented behavior) |
 | EAS project | **Not linked yet.** Run `npx eas-cli@latest init` (adds `extra.eas.projectId` to `app.json`) |
@@ -68,17 +69,19 @@ npx expo start          # dev server (needs a development build on the phone: se
 
 ## Acceptance criteria per feature
 
-**Carousel (first).** From Photos, pick one photo; choose format (7 presets), slide count
+**Carousel (first, #7).** From Photos, pick one photo; choose format (7 presets), slide count
 (1–20) and optional grid; preview shows the split; export JPEG (or PNG) files sized exactly per
-the plan; save to Photos and share. Smoke steps I1–I7, C1–C9, F1–F5, D1–D3 pass.
+the plan; save to Photos and share. Smoke steps S1–S4, L1–L2, P1–P4, I1–I8, C1–C9, F1–F5,
+D1–D3 pass on a physical iPhone.
 
-**Photo in Photo (second).** Pick 2+ photos; set direction, pace, windows; preview matches the
+**Photo in Photo (second, #8).** Pick 2+ photos; set direction, pace, windows; preview matches the
 web for the same inputs; export MP4 at the doc's size and fps with `pipFrameTimes(doc).length`
-frames. Smoke steps V1–V5 and F1–F5 pass.
+frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, including
+`scripts/check-video.mjs`.
 
 ## Next runnable milestone
 
-**"Carousel export on a real iPhone"**, in this order:
+**"Carousel export on a real iPhone"** (#7), in this order:
 
 1. `npx eas-cli init`, register your iPhone, make a `development` build, run it (proves the toolchain).
 2. Add `expo-image-picker`, `expo-media-library`, `expo-file-system`, `expo-image-manipulator`,
@@ -91,4 +94,5 @@ frames. Smoke steps V1–V5 and F1–F5 pass.
 
 ## Session log
 
-- 2026-12-20: issue #3 harness (this file's first version). Branch pushed; draft PR #4; CI green. No builds.
+- 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
+  the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
