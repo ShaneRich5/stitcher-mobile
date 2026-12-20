@@ -63,8 +63,10 @@ above:
 | **github-actions** group | Merge if CI is green |
 | A security update (if alerts are on) | Same as above, but sooner |
 
-Dependabot never proposes `react`, `react-dom` or `react-native`, or a minor/major bump of an
-SDK-controlled package: those only move in an SDK upgrade. If one shows up anyway (for example
+Dependabot never proposes `react`, `react-dom`, `react-native`, `react-native-reanimated` or
+`react-native-worklets` (the SDK pins these to an exact version, so even a patch fails
+`expo-doctor`), or a minor/major bump of an SDK-controlled package. After an SDK upgrade,
+`npm run test:scripts` lists any newly pinned package to add to that list: those only move in an SDK upgrade. If one shows up anyway (for example
 a transitive security fix), close it and run `npx expo install --fix` instead.
 
 Dependabot can't link an issue, so the commit check lets its PRs through without `#<issue>`.
