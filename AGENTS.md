@@ -69,3 +69,8 @@ Read `docs/HANDOFF.md` first: it says what's done, what's next and what's unveri
   `user.email` to the owner's.
 - Both rules are enforced by `.githooks/commit-msg` (installed by `npm install`) and by CI on
   every PR (`scripts/check-commits.mjs`). Check a branch before pushing with `npm run check:commits`.
+- **Pull requests:** one ticket per branch and PR. Open the PR as a **draft** while work is in
+  progress. When the ticket's "Done when" is met, CI is green and `docs/HANDOFF.md` is updated,
+  mark it **ready for review**. If something in the ticket can't be done yet (for example it
+  needs a physical iPhone), say so in the PR description, and leave the PR as a draft unless the
+  ticket's "Done when" is still met without it.
