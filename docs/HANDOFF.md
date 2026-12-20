@@ -21,7 +21,7 @@ status first; trim what's no longer true.
 ```bash
 nvm use                 # Node 22 (.nvmrc)
 npm ci                  # exact versions from package-lock.json
-npm run check           # typecheck + lint + 136 unit and fixture tests, ~15 s
+npm run check           # typecheck + lint + 136 unit/fixture tests + 7 script tests, ~15 s
 npx expo start          # dev server (needs a development build on the phone: see expo-practices.md)
 ```
 
@@ -41,6 +41,8 @@ npx expo start          # dev server (needs a development build on the phone: se
   - `files.ts`: the four media kinds, path generation, export job lifecycle, cleanup and retry.
 - Media fixtures (7 synthetic files, 113 KB total) with a manifest, a generator script and a
   test that checks each file with the app's own header reader.
+- Commit message rules (#9, separate PR): `type(scope): summary #<issue>`, no AI attribution,
+  enforced by a `commit-msg` git hook (installed on `npm install`) and a CI step that also checks the PR title.
 - `scripts/check-video.mjs`: verifies an exported MP4 (size, fps, frame count, duration,
   rotation) with ffprobe.
 - `expo-dev-client` installed; `eas.json` with development, development-simulator, preview and
@@ -96,3 +98,5 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 - 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
   the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
+- 2026-12-20: #9 commit and PR conventions: commit-msg hook and CI check. Existing commits rewritten
+  to the message format and authored by the owner.

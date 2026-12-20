@@ -60,3 +60,17 @@ Read `docs/HANDOFF.md` first: it says what's done, what's next and what's unveri
   log from `docs/testing/iphone-smoke-checklist.md`; never claim it from CI or the simulator.
 - The owner is learning React Native: explain RN/Expo-specific choices in PR descriptions and
   code comments where a web React developer would be surprised.
+- **Commit messages and PR titles:** `type(scope): summary #<issue>`, e.g.
+  `feat(carousel): implement carousel #5`. Types: `feat`, `fix`, `docs`, `test`, `refactor`,
+  `perf`, `build`, `ci`, `chore`, `style`, `revert`. Lowercase summary, no trailing period.
+- **No AI attribution.** Commits are authored and committed as the repo owner
+  (Shane Richards <shane.richards121@gmail.com>): no AI tool names in messages, authors or
+  co-author trailers. Before committing in a fresh clone, set `git config user.name` and
+  `user.email` to the owner's.
+- Both rules are enforced by `.githooks/commit-msg` (installed by `npm install`) and by CI on
+  every PR (`scripts/check-commits.mjs`). Check a branch before pushing with `npm run check:commits`.
+- **Pull requests:** one ticket per branch and PR. Open the PR as a **draft** while work is in
+  progress. When the ticket's "Done when" is met, CI is green and `docs/HANDOFF.md` is updated,
+  mark it **ready for review**. If something in the ticket can't be done yet (for example it
+  needs a physical iPhone), say so in the PR description, and leave the PR as a draft unless the
+  ticket's "Done when" is still met without it.
