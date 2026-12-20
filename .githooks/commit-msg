@@ -1,0 +1,4 @@
+#!/bin/sh
+# Checks each commit message against scripts/commit-rules.mjs.
+# Installed by `npm install` / `npm ci` (scripts/install-hooks.mjs). Skip once with --no-verify.
+exec node "$(git rev-parse --show-toplevel)/scripts/check-commits.mjs" --message-file "$1"

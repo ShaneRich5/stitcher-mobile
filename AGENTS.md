@@ -60,7 +60,12 @@ Read `docs/HANDOFF.md` first: it says what's done, what's next and what's unveri
   log from `docs/testing/iphone-smoke-checklist.md`; never claim it from CI or the simulator.
 - The owner is learning React Native: explain RN/Expo-specific choices in PR descriptions and
   code comments where a web React developer would be surprised.
-- **Commit messages:** `type(scope): summary #<issue>`, e.g. `feat(carousel): implement carousel #5`.
-  Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`. Lowercase summary, no
-  trailing period. Commits are authored as the repo owner, with no AI tool names or
-  co-author trailers.
+- **Commit messages and PR titles:** `type(scope): summary #<issue>`, e.g.
+  `feat(carousel): implement carousel #5`. Types: `feat`, `fix`, `docs`, `test`, `refactor`,
+  `perf`, `build`, `ci`, `chore`, `style`, `revert`. Lowercase summary, no trailing period.
+- **No AI attribution.** Commits are authored and committed as the repo owner
+  (Shane Richards <shane.richards121@gmail.com>): no AI tool names in messages, authors or
+  co-author trailers. Before committing in a fresh clone, set `git config user.name` and
+  `user.email` to the owner's.
+- Both rules are enforced by `.githooks/commit-msg` (installed by `npm install`) and by CI on
+  every PR (`scripts/check-commits.mjs`). Check a branch before pushing with `npm run check:commits`.

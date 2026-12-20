@@ -28,9 +28,25 @@ Running on a phone needs a development build once (and again after native change
 | `npm test` / `npm run test:watch` | Jest: unit tests and media fixtures |
 | `npx expo start` | Dev server (press `i` for the iOS simulator, `j` for the debugger) |
 | `npx expo install <pkg>` | Add a package at the SDK-compatible version. Never `npm install <pkg>` |
+| `npm run check:commits` | Check this branch's commit messages before pushing |
 | `npm run doctor` | `expo-doctor`: config and version checks (needs internet) |
 | `npm run fixtures:generate` | Rebuild `fixtures/media` (needs `pip install pillow pillow-heif`) |
 | `node scripts/check-video.mjs <file.mp4> …` | Verify an exported video (needs ffmpeg) |
+
+## Commits and pull requests
+
+Commit messages and PR titles follow `type(scope): summary #<issue>`:
+
+```
+feat(carousel): implement carousel #5
+fix(pip): keep windows inside the frame on resize #12
+docs(testing): add low-storage steps to the smoke checklist #3
+```
+
+Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`,
+`revert`. Start the summary lowercase, no trailing period. Commits are authored by the repo
+owner and never name AI tools (no co-author trailers). A git hook (installed by `npm install`)
+and CI both enforce this; the rules live in `scripts/commit-rules.mjs`.
 
 ## Layout
 
@@ -40,7 +56,7 @@ src/components/   UI components
 src/core/         Pure TypeScript: geometry, timelines, file rules. No React Native. Fully unit-tested.
 src/media/        (planned) Native adapters: Photos, files, encoders
 fixtures/media/   Synthetic test images + manifest
-scripts/          Fixture generator, video checker
+scripts/          Fixture generator, video checker, commit message rules
 docs/             How we work: start with HANDOFF.md
 ```
 
