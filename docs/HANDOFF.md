@@ -62,7 +62,7 @@ npx expo start          # dev server (needs a development build on the phone: se
 | --- | --- | --- | --- |
 | Import (picker → app copy) | Header checks + policy ✅ | ✅ `src/media/import-photo.ts` (#7) | ❌ |
 | Carousel → JPEG/PNG slides | Split plan + space check ✅ | ✅ `src/media/export-carousel.ts` + screen (#7) | ❌ |
-| Photo in Photo → MP4 | Timeline, camera, frame times ✅ (web parity) | ❌ (renderer + AVFoundation encoder) | ❌ |
+| Photo in Photo → MP4 | Timeline, camera, frame plan (draw ops) ✅ (web parity) | ⚠️ screen + `modules/stitcher-video` (Swift, **not compiled**) (#8) | ❌ |
 | Save to Photos / share sheet | Job lifecycle + cleanup ✅ | Save ✅ (#7); share sheet ❌ | ❌ |
 | GIF Maker (#1), Collage Maker (#2) | ❌ | ❌ | ❌ |
 
@@ -83,7 +83,21 @@ Built on `feat/issue-7-carousel` (draft PR), **not yet run on any phone or simul
 
 Not done yet (in the PR description too): share sheet (expo-sharing takes one file at a time),
 choosing which part of a too-wide photo shows (focus is centered), filling transparent PNG
-areas with a background for JPEG export (smoke C8), Photo in Photo screen (#8).
+areas with a background for JPEG export (smoke C8).
+
+## Photo in Photo (#8) status
+
+Merged from PR #23, **not yet run on any phone or simulator**:
+- `src/core/frame-ops.ts`, `pip-frame.ts`, `video-spec.ts`, `pip-items.ts`: the web's
+  `drawPipFrame` as a list of draw steps per frame (tests ported from the web). The preview and
+  the export both follow it.
+- `src/app/pip.tsx` + `src/components/pip-preview.tsx`: pick 2–8 photos in order, reorder,
+  direction, pace, window size and placement, loop, shadow, format; preview with play/pause and
+  a scrubber.
+- `src/media/encode-video.ts` + `modules/stitcher-video/` (Expo Modules API, Swift: CoreGraphics
+  drawing, AVAssetWriter H.264, progress, cancel). **Never compiled**: expect small fixes on the
+  first dev build. Shared with Collage Maker (#2).
+- Gaps: share sheet; exports fail (with "Try again") if the app is backgrounded.
 
 ## Known gaps
 
@@ -121,6 +135,7 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 - 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
   the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
+- 2026-12-20: #8 Photo in Photo merged (PR #23): screen, frame plan, native encoder written but not compiled.
 - 2026-12-20: #7 Carousel started: screen, import and export built, bundles for iOS; needs a dev build
   and the smoke checklist on a physical iPhone.
 - 2026-12-20: #9 commit and PR conventions: commit-msg hook and CI check. Existing commits rewritten
