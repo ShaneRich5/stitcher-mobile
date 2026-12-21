@@ -83,3 +83,20 @@ test('still wants the type(scope) prefix from Dependabot, and the issue number f
   assert.notDeepEqual(commitProblems({ message: 'chore(deps): bump expo-image', author: 'Shane Richards <s@example.com>' }), []);
   assert.equal(isBot('dependabot-impostor <x@example.com>'), false);
 });
+
+test('lets git merge, pull and revert messages through the local hook only', () => {
+  for (const message of [
+    "Merge branch 'main' into feat/issue-7-carousel",
+    "Merge remote-tracking branch 'origin/main'",
+    'Merge pull request #20 from ShaneRich5/feat/issue-7-carousel',
+    "Merge tag 'v1.0.0'",
+    'Revert "feat(carousel): add a home screen with a route per tool #7"',
+  ]) {
+    assert.deepEqual(commitProblems({ message, author: 'Shane Richards <s@example.com>' }, { local: true }), [], message);
+    assert.notDeepEqual(commitProblems({ message }), [], `CI should still reject: ${message}`);
+  }
+  // Still checked for AI attribution.
+  assert.notDeepEqual(commitProblems({ message: "Merge branch 'x'\n\nCo-Authored-By: Claude <noreply@anthropic.com>" }, { local: true }), []);
+  // Not a free pass for anything starting with "Merge".
+  assert.notDeepEqual(commitProblems({ message: 'Merge stuff' }, { local: true }), []);
+});
