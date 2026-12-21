@@ -64,7 +64,8 @@ npx expo start          # dev server (needs a development build on the phone: se
 | Carousel → JPEG/PNG slides | Split plan + space check ✅ | ✅ `src/media/export-carousel.ts` + screen (#7) | ❌ |
 | Photo in Photo → MP4 | Timeline, camera, frame plan (draw ops) ✅ (web parity) | ⚠️ screen + `modules/stitcher-video` (Swift, **not compiled**) (#8) | ❌ |
 | Save to Photos / share sheet | Job lifecycle + cleanup ✅ | Save ✅ (#7); share sheet ❌ | ❌ |
-| GIF Maker (#1), Collage Maker (#2) | ❌ | ❌ | ❌ |
+| GIF Maker → GIF | gif-doc (web parity), PNG decode, GIF encode ✅ | ✅ screen + pure-JS export, no native code (#1) | ❌ |
+| Collage Maker (#2) | ❌ | ❌ | ❌ |
 
 ## Carousel (#7) status
 
@@ -98,6 +99,21 @@ Merged from PR #23, **not yet run on any phone or simulator**:
   drawing, AVAssetWriter H.264, progress, cancel). **Never compiled**: expect small fixes on the
   first dev build. Shared with Collage Maker (#2).
 - Gaps: share sheet; exports fail (with "Try again") if the app is backgrounded.
+
+## GIF Maker (#1) status
+
+Merged from PR #22, **not yet run on any phone or simulator**:
+- `src/core/gif-doc.ts` (ported from the web with its tests), `gif-frame.ts` (contain-fit
+  letterbox onto the background), `png-decode.ts` (a small pure-TS PNG decoder; `fast-png` may
+  crash on Hermes), `gif-encode.ts` (gifenc). Tests encode small GIFs and check header, size,
+  frame count, delays and looping.
+- `src/app/gif.tsx`: multi-pick in tap order (`src/media/gif-pick.ts`, with import progress),
+  reorderable frame strip, speed and per-frame holds, reverse, loop, size, background; the
+  preview uses the export's exact timing.
+- Export: expo-image-manipulator → PNG → decode → gifenc → file → Photos, following the export
+  job lifecycle (cancel, cleanup). **No native code**, so no new dev build for GIF itself.
+- Estimated about 0.8–0.9 s per frame at 720 px (measured off-device): roughly 20 s for 20
+  frames. Measure on the iPhone with 30–60 frames.
 
 ## Known gaps
 
@@ -135,6 +151,7 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 - 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
   the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
+- 2026-12-20: #1 GIF Maker merged (PR #22): screen and pure-JS GIF export.
 - 2026-12-20: #8 Photo in Photo merged (PR #23): screen, frame plan, native encoder written but not compiled.
 - 2026-12-20: #7 Carousel started: screen, import and export built, bundles for iOS; needs a dev build
   and the smoke checklist on a physical iPhone.
