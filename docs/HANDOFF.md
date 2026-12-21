@@ -65,7 +65,7 @@ npx expo start          # dev server (needs a development build on the phone: se
 | Photo in Photo → MP4 | Timeline, camera, frame plan (draw ops) ✅ (web parity) | ⚠️ screen + `modules/stitcher-video` (Swift, **not compiled**) (#8) | ❌ |
 | Save to Photos / share sheet | Job lifecycle + cleanup ✅ | Save ✅ (#7); share sheet ❌ | ❌ |
 | GIF Maker → GIF | gif-doc (web parity), PNG decode, GIF encode ✅ | ✅ screen + pure-JS export, no native code (#1) | ❌ |
-| Collage Maker (#2) | ❌ | ❌ | ❌ |
+| Collage Maker → MP4 | collage timeline (web parity), frame plan ✅ | ⚠️ screen + cutouts via `modules/stitcher-cutout` (Swift, **not compiled**); export not wired yet (#2) | ❌ |
 
 ## Carousel (#7) status
 
@@ -115,6 +115,23 @@ Merged from PR #22, **not yet run on any phone or simulator**:
 - Estimated about 0.8–0.9 s per frame at 720 px (measured off-device): roughly 20 s for 20
   frames. Measure on the iPhone with 30–60 frames.
 
+## Collage Maker (#2) status
+
+Merged from PR #21, **not yet run on any phone or simulator**:
+- `src/core/collage.ts`: the web's collage timeline ported with its tests; drawing became a
+  frame plan (`collageFramePlan`: layers with rects and opacity), plus `collageFrameTimes` and
+  `collageDraws`, the per-frame draw list in the shape the shared video encoder takes.
+- `modules/stitcher-cutout/` (Expo Modules API, Swift, Apple Vision
+  `VNGenerateForegroundInstanceMaskRequest`, iOS 17+): writes a same-size transparent PNG
+  cutout. **Never compiled**, and Vision cutouts don't run in the Simulator: physical iPhone only.
+- `src/media/cutout.ts` + `cutout-queue.ts`: one photo at a time, one automatic retry, manual
+  Retry, cleanup if a photo is removed mid-cutout.
+- `src/app/collage.tsx`: multi-pick in tap order, per-photo cutout status, move up/down,
+  remove, style and pace presets, looping preview.
+- **Next:** wire MP4 export through Photo in Photo's `src/media/encode-video.ts` (now on
+  `main`) by feeding it `collageDraws`; the export button is disabled until then. Output size
+  is fixed at 9:16, and the smoke checklist has no Collage steps yet.
+
 ## Known gaps
 
 - No EAS build has been made, so nothing has run on a phone or simulator yet.
@@ -151,6 +168,7 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 - 2026-12-20: issue #3 harness (this file's first version). PR #4; CI green. No builds. #3 narrowed to
   the harness: running the device checks moved to #7 and #8, and the commit/PR conventions to #9.
+- 2026-12-20: #2 Collage Maker merged (PR #21): screen, cutout queue, Vision module written but not compiled; export not wired.
 - 2026-12-20: #1 GIF Maker merged (PR #22): screen and pure-JS GIF export.
 - 2026-12-20: #8 Photo in Photo merged (PR #23): screen, frame plan, native encoder written but not compiled.
 - 2026-12-20: #7 Carousel started: screen, import and export built, bundles for iOS; needs a dev build
