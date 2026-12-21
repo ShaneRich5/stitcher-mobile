@@ -23,6 +23,9 @@ const ALLOWED_MENTIONS = /\bCLAUDE\.md\b|\.claude\//g;
 
 export const EXAMPLE = 'feat(carousel): implement carousel #5';
 
+/** Titles git generates for merges and reverts. Allowed in the local hook only. */
+const GIT_GENERATED = /^(Merge (branch|branches|remote-tracking branch|tag|commit) .+|Merge pull request #\d+ from .+|Revert ".+")$/;
+
 /** Bots allowed to open PRs without an issue number. Matches a login or a git identity. */
 const BOTS = /^dependabot\[bot\]|<\d+\+dependabot\[bot\]@users\.noreply\.github\.com>$/;
 
@@ -70,6 +73,9 @@ export function cleanMessage(raw) {
 export function commitProblems({ message, author = '', committer = '' }, { local = false } = {}) {
   const title = message.split('\n')[0] ?? '';
   if (local && /^(fixup|squash|amend)! /.test(title)) return attributionProblems('message', message);
+  // Git writes these itself (`git merge`, `git pull`, `git revert`). CI never sees merges
+  // (`git log --no-merges`); locally they'd otherwise block every merge and pull.
+  if (local && GIT_GENERATED.test(title)) return attributionProblems('message', message);
   if (isBot(author)) return titleProblems(title, { bot: true });
   return [
     ...titleProblems(title),
