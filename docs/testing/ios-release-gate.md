@@ -53,7 +53,20 @@ configuration intended for release.
   Collage stays gated in release builds. Test iOS 17 or later, oriented HEIC/JPEG, transparent
   output, no subject, retry and deletion of the abandoned cutout after removing a photo.
 
-## 3. Release scope
+## 3. Dependency review
+
+Re-run `npm audit --omit=dev` for the release candidate and review the
+[weekly security report](https://github.com/ShaneRich5/stitcher-mobile/issues/26).
+On December 22, 2026, npm reported 12 high and two moderate findings in the production
+dependency graph. The high findings trace to
+[the plist advisory](https://github.com/advisories/GHSA-rwwr-mcmf-whxp)
+through Expo's native-project tooling (`xcode → simple-plist → plist`).
+`simple-plist` currently requires plist 3, and the patched line reported by the advisory
+is outside that range. npm's suggested Expo downgrade falls outside SDK 58.
+Before release, check for an Expo-compatible fix or record the owner’s assessment
+of the tooling exposure. Keep the SDK-compatible dependency set intact.
+
+## 4. Release scope
 
 Record an explicit decision on the open feature acceptance criteria: share-sheet support,
 Carousel JPEG transparency behavior, and Collage export. The current Save to Photos flows
