@@ -10,7 +10,7 @@ import type { Size } from '@/core/geometry';
 import { importCopyPath, newJobId, type MediaRef } from '@/core/files';
 import { importDecision, sniffImage } from '@/core/image-header';
 
-import { cacheDir, copyFile, moveFile, readHead } from './storage';
+import { cacheDir, copyFile, deleteFile, moveFile, readHead } from './storage';
 
 export type ImportedPhoto = {
   ref: Extract<MediaRef, { kind: 'app-copy' }>;
@@ -27,22 +27,29 @@ const randomId = () => Math.random().toString(36).slice(2, 10);
 
 /** Open the system photo picker. iOS needs no permission prompt for this. */
 export async function pickPhoto(): Promise<ImportResult> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: 'images',
-    quality: 1,
-    // 'current' keeps the original (HEIC stays HEIC) instead of transcoding it.
-    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
-  });
-  if (result.canceled || !result.assets[0]) return { ok: false, cancelled: true };
-  const asset = result.assets[0];
-  return importFile(asset.uri, asset.fileName ?? 'photo.jpg', asset.assetId ?? undefined);
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      quality: 1,
+      // 'current' keeps the original (HEIC stays HEIC) instead of transcoding it.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
+    });
+    if (result.canceled || !result.assets[0]) return { ok: false, cancelled: true };
+    const asset = result.assets[0];
+    return importFile(asset.uri, asset.fileName ?? 'photo.jpg', asset.assetId ?? undefined);
+  } catch {
+    return { ok: false, reason: "Couldn't open the photo picker. Try again." };
+  }
 }
 
 /** Import any readable file (the picker's result, or a bundled fixture in development). */
 export async function importFile(uri: string, name: string, sourceAssetId?: string): Promise<ImportResult> {
+  const temporary = new Set<string>();
   try {
     const id = newJobId(new Date(), randomId);
-    const copyUri = importCopyPath(cacheDir(), id, name);
+    const root = cacheDir();
+    const copyUri = importCopyPath(root, id, name);
+    temporary.add(copyUri);
     await copyFile(uri, copyUri);
 
     const header = sniffImage(await readHead(copyUri));
@@ -55,11 +62,14 @@ export async function importFile(uri: string, name: string, sourceAssetId?: stri
       // maxWidth/maxHeight downsample *while decoding*, so the giant is never in memory at full size.
       const image = await ImageManipulator.manipulate(copyUri, { maxWidth: decision.to.width, maxHeight: decision.to.height }).renderAsync();
       const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.95 });
-      finalUri = importCopyPath(cacheDir(), `${id}-small`, 'photo.jpg');
+      temporary.add(saved.uri);
+      finalUri = importCopyPath(root, `${id}-small`, 'photo.jpg');
+      temporary.add(finalUri);
       await moveFile(saved.uri, finalUri);
       size = { width: saved.width, height: saved.height };
     }
 
+    temporary.delete(finalUri);
     return {
       ok: true,
       photo: {
@@ -71,5 +81,7 @@ export async function importFile(uri: string, name: string, sourceAssetId?: stri
     };
   } catch (e) {
     return { ok: false, reason: `This photo couldn't be opened (${e instanceof Error ? e.message : 'unknown error'})` };
+  } finally {
+    for (const tempUri of temporary) deleteFile(tempUri);
   }
 }
