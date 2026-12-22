@@ -116,6 +116,8 @@ Merged from PR #22, **not yet run on any phone or simulator**:
   preview uses the export's exact timing.
 - Export: expo-image-manipulator → PNG → decode → gifenc → file → Photos, following the export
   job lifecycle (cancel, cleanup). **No native code**, so no new dev build for GIF itself.
+- Permission errors and GIF file setup failures return a retryable result; any partial job
+  folder is cleaned up. Physical-iPhone save verification remains open.
 - Estimated about 0.8–0.9 s per frame at 720 px (measured off-device): roughly 20 s for 20
   frames. Measure on the iPhone with 30–60 frames.
 
