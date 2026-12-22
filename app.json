@@ -48,7 +48,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Stitcher reads your library only to save what you make back to it.",
+          "photosPermission": "Stitcher opens the photos you select for editing on your device.",
           "savePhotosPermission": "Stitcher saves the slides, videos and GIFs you export to your Photos.",
           "isAccessMediaLocationEnabled": false
         }

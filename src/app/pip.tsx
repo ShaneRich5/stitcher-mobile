@@ -159,6 +159,8 @@ export default function PipScreen() {
     try {
       const result = await pickPhotos(photosLeft(doc.items.length));
       if (!result.cancelled) addImported(result.photos, result.problems);
+    } catch {
+      setMessage("Couldn't open the photo picker. Try again.");
     } finally {
       setImporting(false);
     }

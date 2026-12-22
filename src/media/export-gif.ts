@@ -58,20 +58,23 @@ export async function exportGif(
   const missing = plan.frames.find((f) => !uris[f.frame.imageId]);
   if (missing) return { status: 'failed', reason: `${missing.frame.name} is no longer available. Remove it and try again`, retryable: false };
 
-  const space = spaceProblem(freeBytes(), estimateGifBytes(plan));
-  if (space) return { status: 'failed', reason: space, retryable: true };
-
-  // Ask first, so a "no" costs nothing. `true` = add-only access: we never read the library.
-  const permission = await requestPermissionsAsync(true);
-  if (!permission.granted) return { status: 'no-permission' };
-
-  let job: ExportJob = startExport(cacheDir(), newJobId(new Date(), randomId));
-  const dest = outputPath(cacheDir(), job.jobId, GIF_FILE_NAME);
-  const file = new File(dest);
-  file.create({ intermediates: true, overwrite: true });
-  // A handle appends each frame's bytes as it's encoded, so the whole GIF is never in memory.
-  let handle: ReturnType<File['open']> | null = file.open(FileMode.WriteOnly);
+  let job: ExportJob | undefined;
+  let handle: ReturnType<File['open']> | null = null;
   try {
+    const space = spaceProblem(freeBytes(), estimateGifBytes(plan));
+    if (space) return { status: 'failed', reason: space, retryable: true };
+    if (cancel.cancelled) return { status: 'cancelled' };
+    const permission = await requestPermissionsAsync(true);
+    if (cancel.cancelled) return { status: 'cancelled' };
+    if (!permission.granted) return { status: 'no-permission' };
+
+    const root = cacheDir();
+    job = startExport(root, newJobId(new Date(), randomId));
+    const dest = outputPath(root, job.jobId, GIF_FILE_NAME);
+    const file = new File(dest);
+    file.create({ intermediates: true, overwrite: true });
+    // Stream each frame into the job file instead of holding the entire GIF in memory.
+    handle = file.open(FileMode.WriteOnly);
     const writer = createGifWriter({ width: plan.width, height: plan.height, repeat: plan.repeat });
     for (const [i, step] of plan.frames.entries()) {
       if (cancel.cancelled) {
@@ -109,8 +112,10 @@ export async function exportGif(
     job = exportReducer(job, { type: 'finished' });
     return { status: 'saved', assetId: asset.id, frames: total, bytes: bytes.length };
   } catch (e) {
-    job = exportReducer(job, { type: 'failed', error: e instanceof Error ? e.message : String(e) });
-    return { status: 'failed', reason: `The export stopped: ${job.error}. Nothing was saved, so it's safe to try again`, retryable: true };
+    const error = e instanceof Error ? e.message : String(e);
+    const saving = job?.status === 'saving';
+    if (job) job = exportReducer(job, { type: 'failed', error });
+    return { status: 'failed', reason: `The export stopped: ${error}. ${saving ? 'Check Photos before retrying' : 'Try again'}`, retryable: true };
   } finally {
     try {
       handle?.close(); // an open handle would stop the folder being deleted
@@ -118,7 +123,7 @@ export async function exportGif(
       // already closed
     }
     // Whatever happened, the job's temp folder goes. Photos keeps its own copy.
-    deleteDir(cleanupPlan(job).deleteDir ?? job.dir);
+    if (job) deleteDir(cleanupPlan(job).deleteDir ?? job.dir);
   }
 }
 
