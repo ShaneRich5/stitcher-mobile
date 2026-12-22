@@ -82,6 +82,10 @@ Built on `feat/issue-7-carousel` (draft PR), **not yet run on any phone or simul
 - **Needs a new dev build**: adds expo-image-picker, expo-media-library, expo-image-manipulator,
   expo-file-system, expo-asset and photo permission text in `app.json`.
 
+Import now removes rejected copies and superseded downscaling inputs. Export handles permission
+errors, stops before saving if the final tile was cancelled, and cleans failed temporary files.
+Physical-iPhone verification remains open.
+
 Not done yet (in the PR description too): share sheet (expo-sharing takes one file at a time),
 choosing which part of a too-wide photo shows (focus is centered), filling transparent PNG
 areas with a background for JPEG export (smoke C8).

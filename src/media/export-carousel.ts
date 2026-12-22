@@ -12,7 +12,7 @@ import type { CarouselSplitPlan, ImageFormat } from '@/core/carousel-split';
 import { estimateExportBytes } from '@/core/carousel-split';
 import { cleanupPlan, exportReducer, newJobId, outputPath, spaceProblem, startExport, type ExportJob } from '@/core/files';
 
-import { cacheDir, deleteDir, freeBytes, moveFile } from './storage';
+import { cacheDir, deleteDir, deleteFile, freeBytes, moveFile } from './storage';
 
 export type ExportProgress = { done: number; total: number; phase: 'rendering' | 'saving' };
 
@@ -34,16 +34,18 @@ export async function exportCarousel(
   onProgress: (p: ExportProgress) => void,
   cancel: CancelToken,
 ): Promise<ExportOutcome> {
-  const space = spaceProblem(freeBytes(), estimateExportBytes(plan, format));
-  if (space) return { status: 'failed', reason: space, retryable: true };
-
-  // Ask first, so a "no" costs nothing. `true` = add-only access: we never read the library.
-  const permission = await requestPermissionsAsync(true);
-  if (!permission.granted) return { status: 'no-permission' };
-
-  let job: ExportJob = startExport(cacheDir(), newJobId(new Date(), randomId));
+  let job: ExportJob | undefined;
   const total = plan.tiles.length;
   try {
+    const space = spaceProblem(freeBytes(), estimateExportBytes(plan, format));
+    if (space) return { status: 'failed', reason: space, retryable: true };
+    if (cancel.cancelled) return { status: 'cancelled' };
+    const permission = await requestPermissionsAsync(true);
+    if (cancel.cancelled) return { status: 'cancelled' };
+    if (!permission.granted) return { status: 'no-permission' };
+
+    const root = cacheDir();
+    job = startExport(root, newJobId(new Date(), randomId));
     for (const [i, tile] of plan.tiles.entries()) {
       if (cancel.cancelled) {
         job = exportReducer(job, { type: 'cancelled' });
@@ -59,9 +61,17 @@ export async function exportCarousel(
       const saved = await image.saveAsync(
         format === 'png' ? { format: SaveFormat.PNG } : { format: SaveFormat.JPEG, compress: 0.92 },
       );
-      const dest = outputPath(cacheDir(), job.jobId, tile.fileName);
-      await moveFile(saved.uri, dest);
+      const dest = outputPath(root, job.jobId, tile.fileName);
+      try {
+        await moveFile(saved.uri, dest);
+      } finally {
+        deleteFile(saved.uri);
+      }
       job = exportReducer(job, { type: 'file-written', uri: dest });
+    }
+    if (cancel.cancelled) {
+      job = exportReducer(job, { type: 'cancelled' });
+      return { status: 'cancelled' };
     }
     job = exportReducer(job, { type: 'rendered' });
 
@@ -77,17 +87,19 @@ export async function exportCarousel(
     onProgress({ done: total, total, phase: 'saving' });
     return { status: 'saved', count: assetIds.length, assetIds };
   } catch (e) {
-    job = exportReducer(job, { type: 'failed', error: e instanceof Error ? e.message : String(e) });
-    const savedSome = job.savedAssetIds.length > 0;
+    const error = e instanceof Error ? e.message : String(e);
+    const saved = job?.savedAssetIds.length ?? 0;
+    const saving = job?.status === 'saving';
+    if (job) job = exportReducer(job, { type: 'failed', error });
     return {
       status: 'failed',
-      reason: savedSome
-        ? `Saved ${job.savedAssetIds.length} of ${total} slides before an error. Check Photos, then try again`
-        : `The export stopped: ${job.error}. Nothing was saved, so it's safe to try again`,
+      reason: saved > 0
+        ? `Saved ${saved} of ${total} slides before an error. Check Photos, then try again`
+        : `The export stopped: ${error}. ${saving ? 'Check Photos before retrying' : 'Try again'}`,
       retryable: true,
     };
   } finally {
     // Whatever happened, the job's temp folder goes. Photos keeps its own copies.
-    deleteDir(cleanupPlan(job).deleteDir ?? (job.status === 'running' || job.status === 'saving' ? job.dir : null));
+    if (job) deleteDir(cleanupPlan(job).deleteDir ?? job.dir);
   }
 }
