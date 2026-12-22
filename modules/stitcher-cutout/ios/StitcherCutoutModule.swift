@@ -68,7 +68,7 @@ public class StitcherCutoutModule: Module {
 
     // An AsyncFunction returns a Promise in JS and runs off the JS thread, so the UI keeps
     // moving while Vision works (a second or two per photo).
-    AsyncFunction("cutOutSubject") { (source: URL, destination: URL, options: CutoutOptions) -> CutoutResult in
+    AsyncFunction("cutOutSubject") { (source: URL, destination: URL, options: CutoutOptions) throws -> CutoutResult in
       guard #available(iOS 17.0, *) else {
         var result = CutoutResult()
         result.status = "unsupported"

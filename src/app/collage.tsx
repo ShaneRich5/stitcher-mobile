@@ -5,7 +5,7 @@
  * All the timing is in src/core/collage.ts (ported from the web, tested); this screen holds the
  * photos and choices, runs the cutout queue (src/media/cutout-queue.ts, one photo at a time, with
  * Apple Vision behind src/media/cutout.ts), and plays the frame plan (CollagePreview).
- * MP4 export waits for the shared native video encoder from Photo in Photo (#8).
+ * This development-only editor previews collages until MP4 export is implemented.
  *
  * RN notes for web devs:
  * - <View>/<Text>/<Pressable> instead of div/span/button; every string must be inside <Text>.
@@ -26,7 +26,6 @@ import { DevFixtures } from '@/components/dev-fixtures';
 import {
   COLLAGE_STYLES,
   collageDurationMs,
-  collageExportBlocker,
   collageStyleFor,
   createCollageDoc,
   cutoutState,
@@ -155,8 +154,18 @@ export default function CollageScreen() {
       setMessage(`The collage holds up to ${MAX_PHOTOS} photos. Remove one to add another.`);
       return;
     }
-    const result = await pickPhotos(room);
-    if (!result.cancelled) addPhotos(result.photos, result.problems);
+    const currentQueue = queue.current;
+    try {
+      const result = await pickPhotos(room);
+      if (result.cancelled) return;
+      if (queue.current !== currentQueue) {
+        deleteFiles(result.photos.map((photo) => photo.ref.uri));
+        return;
+      }
+      addPhotos(result.photos, result.problems);
+    } catch {
+      if (queue.current === currentQueue) setMessage("Couldn't open the photo picker. Try again.");
+    }
   }
 
   function onRemove(item: CollageItem) {
@@ -178,7 +187,6 @@ export default function CollageScreen() {
   const count = doc.items.length;
   const styleId = collageStyleFor(doc);
   const paceId = pacePresetFor(doc);
-  const blocker = collageExportBlocker(doc);
   const seconds = (collageDurationMs(doc) / 1000).toFixed(1);
 
   return (
@@ -272,11 +280,7 @@ export default function CollageScreen() {
           </Pressable>
         </View>
 
-        {/* Export needs the shared native video encoder that Photo in Photo (#8) is building. */}
-        <View style={[styles.export, { opacity: 0.4 }]} accessibilityState={{ disabled: true }}>
-          <Text style={styles.exportText}>Export MP4</Text>
-          <Text style={styles.exportNote}>Coming with the shared video encoder (#8){blocker ? ` · ${blocker}` : ''}</Text>
-        </View>
+        <Text style={styles.caption}>Development preview. Collage export is unavailable.</Text>
 
         <Text accessibilityLiveRegion="polite" style={styles.caption}>
           {message}
@@ -352,9 +356,6 @@ const styles = StyleSheet.create({
   control: { color: '#f3e9df', fontSize: 14 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 16 },
   secondary: { flex: 1, alignItems: 'center', padding: 16, borderWidth: 1, borderColor: '#494039', borderRadius: 14 },
-  export: { backgroundColor: '#ff6935', padding: 16, alignItems: 'center', borderRadius: 15, marginTop: 14, gap: 4 },
-  exportText: { color: '#20140e', fontWeight: '700', fontSize: 16 },
-  exportNote: { color: '#20140e', fontSize: 12 },
   caption: { color: '#a99c90', fontSize: 12, textAlign: 'center', marginVertical: 14, lineHeight: 18 },
   footer: { color: '#786f65', fontSize: 11, textAlign: 'center', lineHeight: 19, marginTop: 28 },
 });
