@@ -8,12 +8,12 @@ status first; trim what's no longer true.
 | | |
 | --- | --- |
 | Repo | `ShaneRich5/stitcher-mobile` |
-| Branch | `harness/issue-3-expo-practices` ([PR #4](https://github.com/ShaneRich5/stitcher-mobile/pull/4), closes #3); CI green |
+| Release audit baseline | `main` at `49c2f44` |
 | Open tickets | #7 Carousel, #8 Photo in Photo, #9 commit and PR conventions, #5 Dependabot, #12 weekly security scan, #1 GIF Maker, #2 Collage Maker |
 | Web app (parity reference) | `ShaneRich5/stitcher`, `main` |
 | Carousel visual references | branch `design/mobile-visual-references`, folder `design/mobile-references` (concepts only, not implemented behavior) |
-| EAS project | **Not linked yet.** Run `npx eas-cli@latest init` (adds `extra.eas.projectId` to `app.json`) |
-| Builds | **None yet.** No development, preview or production build has been made |
+| EAS project | No project ID in the checked-in app config. Owner authorization is required for linking or signing. |
+| Device evidence | No signed preview build or completed physical-iPhone smoke log is recorded here. |
 | Bundle id | `com.devcorestudios.stitcher` |
 
 ## Run it
@@ -102,7 +102,11 @@ Merged from PR #23, **not yet run on any phone or simulator**:
 - `src/media/encode-video.ts` + `modules/stitcher-video/` (Expo Modules API, Swift: CoreGraphics
   drawing, AVAssetWriter H.264, progress, cancel). **Never compiled**: expect small fixes on the
   first dev build. Shared with Collage Maker (#2).
-- Gaps: share sheet; exports fail (with "Try again") if the app is backgrounded.
+- Export setup failures now return a retryable result, and the job directory is cleaned up
+  after a save, failure or cancellation. Share sheet and background behavior still need a
+  release decision and physical-device testing.
+- Next: follow the [iOS release gate](./testing/ios-release-gate.md) for Apple compilation
+  and the physical-iPhone preview. An iOS JavaScript bundle cannot verify native behavior.
 
 ## GIF Maker (#1) status
 
@@ -159,16 +163,11 @@ frames. Smoke steps V1–V5, F1–F5 and D1–D3 pass on a physical iPhone, incl
 
 ## Next runnable milestone
 
-**"Carousel export on a real iPhone"** (#7), in this order:
-
-1. `npx eas-cli init`, register your iPhone, make a `development` build, run it (proves the toolchain).
-2. Add `expo-image-picker`, `expo-media-library`, `expo-file-system`, `expo-image-manipulator`,
-   `expo-sharing` with `npx expo install`, plus their permission text in `app.json`. **Needs a new dev build.**
-3. `src/media/`: the file adapter that follows `files.ts`, and import using `importDecision`.
-4. A development-only "Load fixture" menu that copies `fixtures/media/*` from the app bundle,
-   so I8 and the broken files can be tested.
-5. Carousel screen: pick → preview split → export via `planCarouselSplit` → save/share.
-6. `preview` build → run the smoke checklist → paste the log in the PR.
+Follow the [iOS release gate](./testing/ios-release-gate.md). First compile the generated
+iOS workspace on a Mac to verify autolinking and Swift. After owner approval for linking
+and signing, install an exact-candidate preview build on a physical iPhone and record
+all applicable smoke results. Release scope still needs decisions on share support,
+Carousel JPEG transparency, and Collage export.
 
 ## Session log
 
