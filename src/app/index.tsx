@@ -1,28 +1,33 @@
 /**
  * Home: the list of tools. Each tool is its own route file in src/app (Expo Router turns
- * `carousel.tsx` into `/carousel`). Tools not built yet show a placeholder screen.
+ * `carousel.tsx` into `/carousel`). The catalog and navigator share the same availability rules.
  */
 import { Link, type Href } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const TOOLS: { href: Href; number: string; title: string; hint: string }[] = [
-  { href: '/carousel', number: '01', title: 'Carousel', hint: 'Split one photo into a seamless swipe' },
-  { href: '/pip', number: '02', title: 'Photo in Photo', hint: 'Zoom through photos nested in each other' },
-  { href: '/gif', number: '03', title: 'GIF Maker', hint: 'Turn photos into a looping GIF' },
-  { href: '/collage', number: '04', title: 'Collage Maker', hint: 'Cut out subjects and stack them in a reel' },
+import { availableTools } from '@/media/tool-availability';
+
+const TOOLS: { id: keyof ReturnType<typeof availableTools>; href: Href; number: string; title: string; hint: string }[] = [
+  { id: 'carousel', href: '/carousel', number: '01', title: 'Carousel', hint: 'Split one photo into a seamless swipe' },
+  { id: 'pip', href: '/pip', number: '02', title: 'Photo in Photo', hint: 'Zoom through photos nested in each other' },
+  { id: 'gif', href: '/gif', number: '03', title: 'GIF Maker', hint: 'Turn photos into a looping GIF' },
+  { id: 'collage', href: '/collage', number: '04', title: 'Collage Maker', hint: 'Preview an animated collage · development only' },
 ];
 
 export default function Home() {
+  const tools = availableTools();
   return (
     <SafeAreaView style={styles.root}>
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.logo}>
           stitcher<Text style={{ color: '#ff6935' }}> /</Text>
         </Text>
-        <Text style={styles.subtitle}>Made on your phone. Kept on your phone.</Text>
+        <Text style={styles.subtitle}>
+          {Platform.OS === 'ios' ? 'Made on your phone. Kept on your phone.' : 'Stitcher Mobile tools are available on iOS.'}
+        </Text>
         <View style={styles.list}>
-          {TOOLS.map((tool) => (
+          {TOOLS.filter((tool) => tools[tool.id]).map((tool) => (
             // asChild: Link passes its navigation to the Pressable instead of rendering its own <Text>.
             <Link key={tool.title} href={tool.href} asChild>
               <Pressable style={styles.card} accessibilityRole="link">

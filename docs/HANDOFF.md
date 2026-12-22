@@ -129,8 +129,9 @@ Merged from PR #21, **not yet run on any phone or simulator**:
 - `src/app/collage.tsx`: multi-pick in tap order, per-photo cutout status, move up/down,
   remove, style and pace presets, looping preview.
 - **Next:** wire MP4 export through Photo in Photo's `src/media/encode-video.ts` (now on
-  `main`) by feeding it `collageDraws`; the export button is disabled until then. Output size
-  is fixed at 9:16, and the smoke checklist has no Collage steps yet.
+  `main`) by feeding it `collageDraws`. Release builds exclude Collage from the home screen
+  and block direct navigation. A development build on a physical iPhone can preview
+  collages when the local Vision module reports support. Output is fixed at 9:16.
 
 ## Known gaps
 
