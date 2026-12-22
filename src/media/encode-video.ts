@@ -4,7 +4,7 @@
  *
  * Follows the export job lifecycle in src/core/files.ts, like export-carousel.ts: free-space
  * check and permission first, a fresh job folder per attempt, the finished file saved to Photos,
- * and the job folder deleted whatever happens. Nothing reaches Photos unless the whole file was
+ * and the job folder cleaned up on success, failure or cancellation. Nothing reaches Photos unless the whole file was
  * written (smoke F1, F2, F4, D1–D3).
  *
  * The encoder itself is the local native module in modules/stitcher-video (UNVERIFIED: not
@@ -79,27 +79,35 @@ export async function exportVideo(
 ): Promise<VideoExportOutcome> {
   if (!encoder) return { status: 'unavailable', reason: ENCODER_UNAVAILABLE };
 
-  const space = spaceProblem(freeBytes(), estimateVideoBytes(spec));
-  if (space) return { status: 'failed', reason: space, retryable: true };
-
-  // Ask first, so a "no" costs nothing. `true` = add-only access: we never read the library.
-  const permission = await requestPermissionsAsync(true);
-  if (!permission.granted) return { status: 'no-permission' };
-
-  let job: ExportJob = startExport(cacheDir(), newJobId(new Date(), randomId));
-  // The encoder can only be told to stop; poll the UI's token and pass it on.
-  const watcher = setInterval(() => {
-    if (cancel.cancelled) encoder.cancel(job.jobId);
-  }, 100);
+  let job: ExportJob | undefined;
+  let watcher: ReturnType<typeof setInterval> | undefined;
   try {
+    const space = spaceProblem(freeBytes(), estimateVideoBytes(spec));
+    if (space) return { status: 'failed', reason: space, retryable: true };
+    if (cancel.cancelled) return { status: 'cancelled' };
+
+    // Ask first, so a "no" costs nothing. `true` requests add-only access.
+    const permission = await requestPermissionsAsync(true);
+    if (cancel.cancelled) return { status: 'cancelled' };
+    if (!permission.granted) return { status: 'no-permission' };
+
+    const root = cacheDir();
+    const jobId = newJobId(new Date(), randomId);
+    job = startExport(root, jobId);
     ensureDir(job.dir);
     const specUri = joinPath(job.dir, 'spec.json');
     await new File(specUri).write(JSON.stringify(spec));
     if (cancel.cancelled) throw Object.assign(new Error('cancelled'), { code: 'ERR_VIDEO_CANCELLED' });
 
     onProgress({ phase: 'encoding', done: 0, total: spec.frameCount });
-    const dest = outputPath(cacheDir(), job.jobId, fileName);
-    const { frameCount } = await encoder.encode(specUri, dest, job.jobId, (done, total) => onProgress({ phase: 'encoding', done, total }));
+    const dest = outputPath(root, jobId, fileName);
+    watcher = setInterval(() => {
+      if (!cancel.cancelled) return;
+      clearInterval(watcher);
+      encoder.cancel(jobId);
+    }, 100);
+    const { frameCount } = await encoder.encode(specUri, dest, jobId, (done, total) => onProgress({ phase: 'encoding', done, total }));
+    clearInterval(watcher);
     if (frameCount !== spec.frameCount) throw new Error(`the encoder wrote ${frameCount} of ${spec.frameCount} frames`);
     job = exportReducer(job, { type: 'file-written', uri: dest });
     // Cancelling after the last frame but before saving still saves nothing.
@@ -112,15 +120,15 @@ export async function exportVideo(
     job = exportReducer(job, { type: 'finished' });
     return { status: 'saved', assetId: asset.id, frameCount };
   } catch (e) {
-    if (cancel.cancelled || errorCode(e) === 'ERR_VIDEO_CANCELLED') {
-      job = exportReducer(job, { type: 'cancelled' });
+    if (job?.status !== 'saving' && (cancel.cancelled || errorCode(e) === 'ERR_VIDEO_CANCELLED')) {
+      if (job) job = exportReducer(job, { type: 'cancelled' });
       return { status: 'cancelled' };
     }
-    job = exportReducer(job, { type: 'failed', error: e instanceof Error ? e.message : String(e) });
-    return { status: 'failed', reason: `The export stopped: ${job.error}. Nothing was saved, so it's safe to try again`, retryable: true };
+    const error = e instanceof Error ? e.message : String(e);
+    if (job) job = exportReducer(job, { type: 'failed', error });
+    return { status: 'failed', reason: `The export stopped: ${error}. Check Photos before retrying`, retryable: true };
   } finally {
     clearInterval(watcher);
-    // Whatever happened, the job's temp folder goes. Photos keeps its own copy.
-    deleteDir(cleanupPlan(job).deleteDir ?? (job.status === 'running' || job.status === 'saving' ? job.dir : null));
+    if (job) deleteDir(cleanupPlan(job).deleteDir ?? job.dir);
   }
 }
