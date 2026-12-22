@@ -63,3 +63,13 @@ export function deleteDir(uri: string | null): void {
     // Cleanup is best effort: iOS clears the cache folder eventually anyway.
   }
 }
+
+/** Remove an app-owned temporary file, even if a native move already consumed it. */
+export function deleteFile(uri: string): void {
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // Cleanup is best effort, like deleteDir for export jobs.
+  }
+}

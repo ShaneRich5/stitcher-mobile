@@ -82,6 +82,10 @@ Built on `feat/issue-7-carousel` (draft PR), **not yet run on any phone or simul
 - **Needs a new dev build**: adds expo-image-picker, expo-media-library, expo-image-manipulator,
   expo-file-system, expo-asset and photo permission text in `app.json`.
 
+Import now removes rejected copies and superseded downscaling inputs. Export handles permission
+errors, stops before saving if the final tile was cancelled, and cleans failed temporary files.
+Physical-iPhone verification remains open.
+
 Not done yet (in the PR description too): share sheet (expo-sharing takes one file at a time),
 choosing which part of a too-wide photo shows (focus is centered), filling transparent PNG
 areas with a background for JPEG export (smoke C8).
@@ -116,6 +120,8 @@ Merged from PR #22, **not yet run on any phone or simulator**:
   preview uses the export's exact timing.
 - Export: expo-image-manipulator → PNG → decode → gifenc → file → Photos, following the export
   job lifecycle (cancel, cleanup). **No native code**, so no new dev build for GIF itself.
+- Permission errors and GIF file setup failures return a retryable result; any partial job
+  folder is cleaned up. Physical-iPhone save verification remains open.
 - Estimated about 0.8–0.9 s per frame at 720 px (measured off-device): roughly 20 s for 20
   frames. Measure on the iPhone with 30–60 frames.
 
