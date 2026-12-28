@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo/ui": "~58.2.0",
-    "expo": "~58.1.4",
+    "@expo/ui": "~58.2.1",
+    "expo": "~58.1.5",
     "expo-asset": "~58.0.21",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
@@ -15,10 +15,10 @@
     "expo-image": "~58.0.19",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
-    "expo-linking": "~58.0.17",
+    "expo-linking": "~58.0.18",
     "expo-media-library": "~58.0.15",
-    "expo-router": "~58.1.1",
-    "expo-splash-screen": "~58.0.15",
+    "expo-router": "~58.1.2",
+    "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
@@ -42,7 +42,7 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
-    "jest-expo": "~58.0.17",
+    "jest-expo": "~58.0.18",
     "typescript": "~6.0.3"
   },
   "scripts": {
